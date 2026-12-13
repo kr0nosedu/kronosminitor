@@ -1,0 +1,115 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050506">
+<title>KRONOS MONITOR</title>
+<style>
+:root{--rail:#060608;--side:#0b0b0e;--main:#101014;--card:#16161c;--line:#1f1f27;--mut:#80848e;--acc:#e11d2e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--rail);color:#dbdee1;font:14px "gg sans","Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:72px 260px 1fr;height:100vh}
+.rail{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
+.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--acc)}
+.sep{width:32px;height:2px;background:var(--line)}
+.side{background:var(--side);border-radius:12px 0 0 0;display:flex;flex-direction:column;min-height:0}
+.title{height:52px;padding:0 16px;display:flex;align-items:center;border-bottom:1px solid var(--line);font-weight:700;letter-spacing:.06em;color:#fff;flex:none}
+.scroll{flex:1;overflow:auto;padding:8px 12px}
+.label{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin:16px 0 6px}
+.box{background:var(--card);border-radius:8px;padding:10px 12px}.big{font-weight:600;word-break:break-all;user-select:all}.pin{font-size:26px;letter-spacing:.22em;font-weight:700;color:#e11d2e}
+.user{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#070709;flex:none}
+.av{width:32px;height:32px;border-radius:50%;background:var(--acc);position:relative}.av i{position:absolute;right:-2px;bottom:-2px;width:13px;height:13px;border-radius:50%;border:3px solid #070709;background:#80848e}
+.pill.wait .av i{background:#f0b232}.pill.on .av i{background:#23a55a}.user b{display:block;color:#fff}.user small{color:var(--mut)}
+main{background:var(--main);display:flex;flex-direction:column;min-width:0;min-height:0}
+.body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px;min-height:0}
+.stage{position:relative;flex:1;min-height:220px;background:#000;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:#4e5058}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.stats{display:flex;gap:12px}.stats div{flex:1;background:var(--card);border-radius:8px;padding:2px 14px 12px}.stats b{font-size:18px;color:#fff}
+button{cursor:pointer;background:var(--acc);border:0;border-radius:8px;color:#fff;font:600 14px "Segoe UI",system-ui;padding:12px 18px;width:100%}button:hover{filter:brightness(1.12)}
+select{width:100%;background:var(--card);color:#dbdee1;border:0;border-radius:8px;padding:10px}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;margin-bottom:8px}
+.toggle input{appearance:none;width:40px;height:24px;border-radius:99px;background:#4e5058;position:relative;cursor:pointer;margin:0;flex:none}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.toggle input:checked{background:#e11d2e}.toggle input:checked::after{left:19px}
+@media(max-width:800px){.app{grid-template-columns:1fr;height:auto}.rail{display:none}}
+</style>
+<style>/* vidro */
+body{background:#08080a!important}
+body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:-1;border:70px solid #e11d2e55}
+body::before{width:520px;height:520px;left:-140px;bottom:-200px}body::after{width:380px;height:380px;right:-90px;top:-130px}
+.rail,.side,main,.center .box,#bar,#panel,.card,.stats div{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}
+.rail,.side{background:#0c0c10a6!important;border-color:#ffffff14!important}main{background:#0c0c1080!important}
+.card,.stats div,.center .box{background:#ffffff0b!important;border:1px solid #ffffff1a!important}
+#bar,#panel{background:#101014b8!important;border:1px solid #ffffff24!important}
+</style>
+<style>#screen{position:fixed;inset:0;background:#000;display:none}#screen.show{display:block}#v{width:100%;height:100%;object-fit:contain;touch-action:none}
+#bar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:16px;background:#0b0b0ee6;border:1px solid var(--line);transition:opacity .3s}
+#bar.hide{opacity:0;pointer-events:none}#bar button{width:auto;white-space:nowrap;padding:11px 16px}.center{max-width:380px;margin:auto;padding:10vh 20px;text-align:center}.center .logo{margin:0 auto 14px}.center h1{font-size:19px;letter-spacing:.1em;color:#fff}.center .box{padding:20px;background:var(--side);border:1px solid var(--line)}input{width:100%;background:#050507;border:0;border-radius:8px;color:#fff;font:700 28px "Segoe UI";letter-spacing:.3em;padding:12px;text-align:center;outline:0;margin-bottom:12px}input:focus{box-shadow:0 0 0 2px #e11d2e}.center .box{border-radius:16px}body{background:#060608}.center .label{margin-top:0}#bar{max-width:96vw;overflow-x:auto}#srcs{display:flex;gap:8px}#srcs button{background:#ffffff14}#srcs button.sel{background:var(--acc)}
+#panel{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);width:min(620px,94vw);padding:14px;border-radius:18px}
+#type{display:flex;gap:8px;margin-bottom:10px}#txt{font:16px "Segoe UI";letter-spacing:0;text-align:left;margin:0}#type button{width:auto}
+#keys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#keys button{padding:12px 4px;background:#ffffff12;font-size:13px}</style>
+<div class="center"><div class="logo">KM</div><h1>KRONOS MONITOR</h1><p style="color:#7c7f8a;margin:-6px 0 22px">Conecte à tela do seu PC</p><div class="box"><p class="label">PIN mostrado no PC</p><input id="pin" inputmode="numeric" maxlength="6"><button id="go">Conectar</button><p id="st" style="color:#8b8b96;min-height:20px"></p></div></div>
+<div id="screen"><video id="v" autoplay muted playsinline></video><div id="panel" hidden><form id="type"><input id="txt" placeholder="Digite e envie ao PC" autocomplete="off"><button>Enviar</button></form><div id="keys"></div></div><div id="bar"><span id="srcs"></span><button id="kbd">Teclado</button><button id="full">Tela cheia</button><button id="fit">Preencher</button><button id="out">Sair</button></div></div>
+<script>
+let es, pc, queue = Promise.resolve();
+pin.value = localStorage.getItem('pin') || '';
+const send = m => fetch('/send?role=tab&pin=' + encodeURIComponent(pin.value), { method: 'POST', body: JSON.stringify(m) });
+go.onclick = () => {
+  es?.close(); st.textContent = 'Aguardando o PC...';
+  es = new EventSource('/events?role=tab&pin=' + encodeURIComponent(pin.value));
+  es.onopen = () => localStorage.setItem('pin', pin.value);
+  es.onerror = () => { if (es.readyState === 2) st.textContent = 'PIN errado ou PC desligado.'; };
+  es.onmessage = e => { queue = queue.then(async () => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'sources') { srcs.replaceChildren(...(m.n > 1 ? Array.from({ length: m.n }, (_, i) => { const b = document.createElement('button'); b.textContent = 'Tela ' + (i + 1); b.className = i === m.cur ? 'sel' : ''; b.onclick = () => send({ type: 'source', i }); return b; }) : [])); }
+    if (m.type === 'sdp') {
+      pc?.close(); pc = new RTCPeerConnection();
+      pc.onicecandidate = e => e.candidate && send({ type: 'ice', c: e.candidate });
+      pc.ontrack = e => { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; v.srcObject = e.streams[0]; screen_.className = 'show'; hideSoon(); };
+      await pc.setRemoteDescription(m.d); await pc.setLocalDescription(); await send({ type: 'sdp', d: pc.localDescription });
+    }
+    if (m.type === 'ice') await pc.addIceCandidate(m.c);
+  }).catch(console.error); };
+};
+const screen_ = document.getElementById('screen');
+let timer;
+const hideSoon = () => { bar.className = ''; clearTimeout(timer); timer = setTimeout(() => { if (panel.hidden) bar.className = 'hide'; }, 4000); };
+full.onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); hideSoon(); };
+fit.onclick = () => { const cover = v.style.objectFit !== 'cover'; v.style.objectFit = cover ? 'cover' : 'contain'; fit.textContent = cover ? 'Ajustar' : 'Preencher'; hideSoon(); };
+kbd.onclick = () => { panel.hidden = !panel.hidden; hideSoon(); };
+type.onsubmit = e => { e.preventDefault(); if (txt.value) { emit({ t: 'text', s: txt.value }); txt.value = ''; } };
+for (const [k, n] of Object.entries({ enter: 'Enter', backspace: 'Apagar', tab: 'Tab', esc: 'Esc', win: 'Windows', left: '←', up: '↑', down: '↓', right: '→', alttab: 'Alt+Tab', copy: 'Copiar', paste: 'Colar', undo: 'Desfazer', showdesktop: 'Área de trab.', taskview: 'Janelas', voldown: 'Vol −', volup: 'Vol +', mute: 'Mudo', play: 'Play/Pause' })) {
+  const b = document.createElement('button'); b.textContent = n; b.onclick = () => emit({ t: 'key', k }); keys.append(b);
+}
+let queue2 = [], sending = false, hold, touches = new Map(), lastY, pressed = false, start;
+async function flush() {
+  if (sending || !queue2.length) return;
+  sending = true; const batch = queue2.splice(0);
+  try { await fetch('/input?role=tab&pin=' + encodeURIComponent(pin.value), { method: 'POST', body: JSON.stringify(batch) }); } catch {}
+  sending = false; flush();
+}
+const emit = m => { const l = queue2[queue2.length - 1]; if (m.t === 'move' && l?.t === 'move') queue2[queue2.length - 1] = m; else queue2.push(m); flush(); };
+function point(e) {
+  const r = v.getBoundingClientRect(), k = (v.style.objectFit === 'cover' ? Math.max : Math.min)(r.width / v.videoWidth, r.height / v.videoHeight);
+  const w = v.videoWidth * k, h = v.videoHeight * k;
+  return { x: (e.clientX - r.left - (r.width - w) / 2) / w, y: (e.clientY - r.top - (r.height - h) / 2) / h };
+}
+// 1 toque = clique e arraste | segurar = botao direito | 2 dedos = rolagem
+v.addEventListener('pointerdown', e => {
+  hideSoon(); v.setPointerCapture(e.pointerId); touches.set(e.pointerId, e);
+  if (touches.size === 2) { clearTimeout(hold); start = null; if (pressed) { emit({ t: 'up', ...point(e) }); pressed = false; } lastY = e.clientY; return; }
+  start = { ...point(e), cx: e.clientX, cy: e.clientY }; emit({ t: 'move', ...start });
+  hold = setTimeout(() => { if (start && !pressed) { emit({ t: 'rdown', ...start }); emit({ t: 'rup', ...start }); start = null; } }, 550);
+});
+v.addEventListener('pointermove', e => {
+  if (!touches.has(e.pointerId)) return;
+  if (touches.size === 2) { const d = e.clientY - lastY; if (Math.abs(d) > 12) { emit({ t: 'wheel', d: d > 0 ? 120 : -120 }); lastY = e.clientY; } return; }
+  if (!start) return;
+  if (!pressed && Math.hypot(e.clientX - start.cx, e.clientY - start.cy) > 10) { clearTimeout(hold); emit({ t: 'down', ...start }); pressed = true; }
+  if (pressed) emit({ t: 'move', ...point(e) });
+});
+const release = e => {
+  clearTimeout(hold); touches.delete(e.pointerId);
+  if (pressed) { emit({ t: 'up', ...point(e) }); pressed = false; }
+  else if (start && e.type === 'pointerup') { emit({ t: 'down', ...start }); emit({ t: 'up', ...start }); }
+  start = null;
+};
+v.addEventListener('pointerup', release); v.addEventListener('pointercancel', release);
+out.onclick = () => { es?.close(); pc?.close(); screen_.className = ''; st.textContent = 'Desconectado.'; if (document.fullscreenElement) document.exitFullscreen(); };
+</script>

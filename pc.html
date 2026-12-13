@@ -1,0 +1,118 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#050506">
+<title>KRONOS MONITOR</title>
+<style>
+:root{--bg:#060608;--side:#0a0a0d;--main:#0d0d11;--card:#131318;--line:#ffffff0f;--text:#ececf1;--mut:#7c7f8a;--pink:#e11d2e;--acc:#e11d2e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg{width:18px;height:18px;flex:none}
+.app{display:grid;grid-template-columns:68px 300px 1fr;height:100vh;min-height:560px}
+.rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 0;border-right:1px solid var(--line)}
+.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--acc)}
+.sep{width:26px;height:1px;background:var(--line);margin:6px 0}
+.ico{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:13px;background:transparent;border:0;color:var(--mut);cursor:pointer;transition:.15s}.ico:hover{background:var(--card);color:#fff}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.top{height:60px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.top b{font-size:13px;letter-spacing:.16em}.top span{color:var(--mut)}
+.scroll{flex:1;overflow:auto;padding:6px 16px 16px}
+.label{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin:18px 4px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px}.row+.row{border-top:1px solid var(--line)}.row>svg{color:var(--mut)}.row div{min-width:0;flex:1}.row small{display:block;color:var(--mut);font-size:12px}
+.big{font-weight:600;word-break:break-all;user-select:all}.pin{font:700 22px "Cascadia Mono",Consolas,monospace;letter-spacing:.24em;color:#e11d2e;user-select:all}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;cursor:pointer;background:var(--acc);border:0;border-radius:12px;color:#fff;font:600 14px "Segoe UI",system-ui;padding:13px;transition:.15s}.btn:hover{filter:brightness(1.1);transform:none}
+.toggle{cursor:pointer}.toggle input{appearance:none;width:38px;height:22px;border-radius:99px;background:#3a3a44;position:relative;cursor:pointer;margin:0;flex:none;transition:.15s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.toggle input:checked{background:var(--pink)}.toggle input:checked::after{left:19px}
+select{width:100%;margin-top:8px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}select:empty{display:none}
+.user{display:flex;gap:11px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);flex:none}
+.av{width:34px;height:34px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:700;color:#fff;position:relative}.av i{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;border:3px solid var(--side);background:#6b6e78}
+.wait .av i{background:#f0b232}.on .av i{background:#23c35e}.user b{display:block;font-size:13px}.user small{display:block;color:var(--mut);font-size:12px}
+main{background:var(--main);display:flex;flex-direction:column;min-width:0;min-height:0}
+.body{flex:1;display:flex;flex-direction:column;gap:14px;padding:20px;min-height:0}
+.stage{position:relative;flex:1;min-height:240px;background:#030304;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:grid;place-items:center}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.empty{text-align:center;padding:20px}.empty>svg{width:44px;height:44px;color:var(--pink);stroke-width:1.2}.empty h2{margin:12px 0 4px;font-size:19px;font-weight:600}.empty p{margin:0;color:var(--mut)}
+.steps{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.steps span{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:12.5px;color:#b9bbc4}.steps b{color:var(--pink);margin-right:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.stats .label{margin:0 0 4px}.stats b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.app{grid-template-columns:1fr;height:auto}.rail{display:none}}
+#tabs{display:flex;gap:8px;flex-wrap:wrap}#tabs:empty{display:none}.chip{cursor:pointer;color:#fff;font:600 13px "Segoe UI";padding:8px 16px;border-radius:10px;background:#ffffff0d;border:1px solid #ffffff1c}.chip.sel{background:var(--acc);border-color:var(--acc)}
+</style>
+<style>/* vidro */
+body{background:#08080a!important}
+body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:-1;border:70px solid #e11d2e55}
+body::before{width:520px;height:520px;left:-140px;bottom:-200px}body::after{width:380px;height:380px;right:-90px;top:-130px}
+.rail,.side,main,.center .box,#bar,#panel,.card,.stats div{backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}
+.rail,.side{background:#0c0c10a6!important;border-color:#ffffff14!important}main{background:#0c0c1080!important}
+.card,.stats div,.center .box{background:#ffffff0b!important;border:1px solid #ffffff1a!important}
+#bar,#panel{background:#101014b8!important;border:1px solid #ffffff24!important}
+</style>
+<div class="app"><nav class="rail"><div class="logo">KM</div><div class="sep"></div>
+<button class="ico" title="Escolher tela" onclick="go.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+<button class="ico" title="Copiar endereço" onclick="navigator.clipboard.writeText(url.textContent.split('  ou  ')[0])"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></button>
+<button class="ico" title="Ver em tela cheia" onclick="stage.requestFullscreen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></nav>
+<aside class="side"><div class="top"><b>KRONOS MONITOR</b></div><div class="scroll">
+<p class="label">Conexão</p><div class="card"><div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><div><small>Abra no tablet</small><span class="big" id="url">...</span></div></div><div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/></svg><div><small>PIN de acesso</small><span class="pin" id="pinv">------</span></div></div></div>
+<p class="label">Transmissão</p><button class="btn" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Adicionar tela</button>
+<p class="label">Controle</p><label class="card row toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5a2 2 0 0 1 4 0v6l5 1a2 2 0 0 1 2 2l-1 5a3 3 0 0 1-3 2h-4a3 3 0 0 1-2-1l-5-6a2 2 0 0 1 3-2z"/></svg><div>Controle por toque<small>Permitir mexer neste PC</small></div><input type="checkbox" id="ctl"></label><select id="mon"></select>
+</div><div class="user" id="pill"><div class="av">K<i></i></div><div><b>KRONOS</b><small id="st">Parado</small></div></div></aside>
+<main><div class="top"><span>#</span><b>TELA AO VIVO</b></div><div class="body"><div id="tabs"></div><div class="stage" id="stage"><div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><h2>Sua segunda tela começa aqui</h2><p>Escolha o que o tablet vai mostrar.</p><div class="steps"><span><b>1</b>Escolher tela</span><span><b>2</b>Abrir o endereço no tablet</span><span><b>3</b>Digitar o PIN</span></div></div><video id="v" autoplay muted playsinline></video></div>
+<div class="stats"><div><p class="label">Resolução</p><b id="res">—</b></div><div><p class="label">Quadros</p><b id="fps">—</b></div><div><p class="label">Atraso de rede</p><b id="rtt">—</b></div></div></div></main></div>
+<script>
+let stream, pc, queue = Promise.resolve();
+const st = (t, c = '') => { document.getElementById('st').textContent = t; pill.className = 'user ' + c; };
+const send = m => fetch('/send?role=pc', { method: 'POST', body: JSON.stringify(m) });
+fetch('/info').then(r => r.json()).then(i => { url.textContent = i.urls.join('  ou  '); pinv.textContent = i.pin; });
+const sources = []; let cur = 0, sender;
+async function offer() {
+  if (!sources.length) return;
+  if (pc) pc.close();
+  const p = pc = new RTCPeerConnection();
+  p.onicecandidate = e => e.candidate && send({ type: 'ice', c: e.candidate });
+  p.onconnectionstatechange = () => { const s = p.connectionState; if (s === 'connected') { st('Tablet conectado', 'on'); announce(); } else st(s === 'disconnected' || s === 'failed' ? 'Tablet desconectado' : 'Conectando...', 'wait'); };
+  sender = p.addTrack(sources[cur].stream.getVideoTracks()[0], sources[cur].stream);
+  await p.setLocalDescription();
+  send({ type: 'sdp', d: p.localDescription });
+  const par = sender.getParameters();
+  if (par.encodings?.length) { par.encodings[0].maxBitrate = 20e6; par.degradationPreference = 'maintain-resolution'; sender.setParameters(par).catch(() => {}); }
+}
+const announce = () => send({ type: 'sources', cur, n: sources.length });
+const control = async q => (await fetch('/control' + q, { method: q ? 'POST' : 'GET' })).json();
+let screens = [];
+const showControl = c => { ctl.checked = c.control; screens = c.screens; mon.replaceChildren(...c.screens.map((s, i) => new Option('Toque vai para o monitor ' + (i + 1) + ' - ' + s.w + '×' + s.h, i, false, i === (sources[cur]?.monitor ?? c.monitor)))); };
+control('').then(showControl); setTimeout(() => control('').then(showControl), 2500);
+ctl.onchange = () => control('?on=' + (ctl.checked ? 1 : 0));
+mon.onchange = () => { if (sources[cur]) sources[cur].monitor = +mon.value; control('?monitor=' + mon.value); };
+function paint() {
+  tabs.replaceChildren(...sources.map((s, i) => { const b = document.createElement('button'); b.className = 'chip' + (i === cur ? ' sel' : ''); b.textContent = 'Tela ' + (i + 1); b.onclick = () => select(i); return b; }));
+  document.querySelector('.empty').hidden = !!sources.length;
+  v.srcObject = sources[cur]?.stream || null;
+}
+async function select(i) {
+  if (!sources[i]) return;
+  cur = i; paint();
+  if (sender && pc?.connectionState === 'connected') await sender.replaceTrack(sources[i].stream.getVideoTracks()[0]);
+  if (sources[i].monitor != null) { mon.value = sources[i].monitor; control('?monitor=' + sources[i].monitor); }
+  announce();
+}
+go.onclick = async () => {
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60 }, audio: false });
+  const track = stream.getVideoTracks()[0]; track.contentHint = 'detail';
+  const { width, height } = track.getSettings(), found = screens.findIndex(s => s.w === width && s.h === height);
+  const item = { stream, monitor: found < 0 ? null : found };
+  sources.push(item);
+  track.onended = () => { sources.splice(sources.indexOf(item), 1); cur = 0; paint(); announce(); offer(); };
+  if (sources.length === 1) { cur = 0; paint(); st('Aguardando o tablet', 'wait'); offer(); } else select(sources.length - 1);
+};
+new EventSource('/events?role=pc').onmessage = e => { queue = queue.then(async () => {
+  const m = JSON.parse(e.data);
+  if (m.type === 'ready') await offer();
+  if (m.type === 'source') await select(m.i);
+  if (m.type === 'sdp') await pc.setRemoteDescription(m.d);
+  if (m.type === 'ice') await pc.addIceCandidate(m.c);
+}).catch(console.error); };
+setInterval(async () => {
+  if (!pc || pc.connectionState !== 'connected') return;
+  (await pc.getStats()).forEach(r => {
+    if (r.type === 'outbound-rtp' && r.frameWidth) { res.textContent = r.frameWidth + '×' + r.frameHeight; fps.textContent = Math.round(r.framesPerSecond || 0) + ' fps'; }
+    if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime != null) rtt.textContent = Math.round(r.currentRoundTripTime * 1000) + ' ms';
+  });
+}, 1000);
+</script>
