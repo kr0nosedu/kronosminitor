@@ -4,4 +4,9 @@ dir = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.Scr
 sh.CurrentDirectory = dir
 sh.Run "cmd /c node server.js", 0, False
 WScript.Sleep 1200
-sh.Run "cmd /c start msedge --app=http://localhost:8090/pc", 0, False
+nav = "msedge"
+On Error Resume Next
+If sh.RegRead("HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\") <> "" Then nav = "chrome"
+If sh.RegRead("HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe\") <> "" Then nav = "chrome"
+On Error GoTo 0
+sh.Run "cmd /c start " & nav & " --app=http://localhost:8090/pc", 0, False
