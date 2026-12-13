@@ -94,7 +94,7 @@ async function offer(d) {
   if (!sources.some(s => s.key === d.src)) d.src = sources[0].key;
   const s = sources.find(x => x.key === d.src), p = d.pc = new RTCPeerConnection();
   p.onicecandidate = e => e.candidate && send(d.id, { type: 'ice', c: e.candidate });
-  p.onconnectionstatechange = () => { paint(); if (p.connectionState === 'connected') announce(d); };
+  p.onconnectionstatechange = () => { paint(); if (p.connectionState === 'connected') announce(d); if (p.connectionState === 'failed') setTimeout(() => { if (devs.get(d.id) === d && d.pc === p) offer(d); }, 1500); };
   d.sender = p.addTrack(s.stream.getVideoTracks()[0], s.stream);
   const codecs = RTCRtpSender.getCapabilities('video').codecs, h264 = c => c.mimeType === 'video/H264' ? 0 : 1;
   p.getTransceivers()[0].setCodecPreferences?.([...codecs].sort((a, b) => h264(a) - h264(b)));

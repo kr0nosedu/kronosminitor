@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     if (ip.isEmpty()) askAddress(); else open(ip);
   }
 
-  private void open(String ip) { web.loadUrl("http://" + ip + ":8090/"); }
+  private void open(String ip) { web.clearCache(true); web.loadUrl("http://" + ip + ":8090/"); }
 
   private void askAddress() {
     if (dialog != null && dialog.isShowing()) return;
@@ -45,9 +45,9 @@ public class MainActivity extends Activity {
     field.setHint("192.168.0.34");
     field.setText(prefs.getString("ip", ""));
     field.setSingleLine(true);
-    dialog = new AlertDialog.Builder(this).setTitle("IP do PC").setView(field).setCancelable(false)
+    dialog = new AlertDialog.Builder(this).setTitle("IP do PC").setMessage("Mesmo Wi-Fi do PC, com o KRONOS MONITOR aberto. Ex.: 192.168.0.34").setView(field).setCancelable(false)
         .setPositiveButton("Conectar", (d, w) -> {
-          String ip = field.getText().toString().trim();
+          String ip = field.getText().toString().replaceAll("\\s", "").replace(',', '.').replaceFirst("(?i)^https?://", "").split("[/:]")[0];
           prefs.edit().putString("ip", ip).apply();
           open(ip);
         }).show();

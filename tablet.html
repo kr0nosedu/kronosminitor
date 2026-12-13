@@ -56,13 +56,14 @@ go.onclick = () => {
   es?.close(); st.textContent = 'Aguardando o PC...';
   es = new EventSource('/events?role=tab&id=' + id + '&name=' + encodeURIComponent(name) + '&pin=' + encodeURIComponent(pin.value));
   es.onopen = () => localStorage.setItem('pin', pin.value);
-  es.onerror = () => { if (es.readyState === 2) st.textContent = 'PIN errado ou PC desligado.'; };
+  es.onerror = () => { st.textContent = es.readyState === 2 ? 'PIN errado. Confira no PC.' : 'Sem resposta do PC. Reconectando...'; };
   es.onmessage = e => { queue = queue.then(async () => {
     const m = JSON.parse(e.data);
     if (m.type === 'sources') { srcs.replaceChildren(...(m.names.length > 1 ? m.names.map((n, i) => { const b = document.createElement('button'); b.textContent = n; b.className = i === m.cur ? 'sel' : ''; b.onclick = () => send({ type: 'source', i }); return b; }) : [])); }
     if (m.type === 'sdp') {
       pc?.close(); pc = new RTCPeerConnection();
       pc.onicecandidate = e => e.candidate && send({ type: 'ice', c: e.candidate });
+      pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'failed' || s === 'disconnected') { screen_.className = ''; st.textContent = 'Sem imagem. Reconectando... confira o Firewall do Windows (rede privada).'; } };
       pc.ontrack = e => { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; if ('playoutDelayHint' in e.receiver) e.receiver.playoutDelayHint = 0; v.srcObject = e.streams[0]; screen_.className = 'show'; hideSoon(); };
       await pc.setRemoteDescription(m.d); await pc.setLocalDescription(); await send({ type: 'sdp', d: pc.localDescription });
     }
@@ -70,6 +71,7 @@ go.onclick = () => {
   }).catch(console.error); };
 };
 const screen_ = document.getElementById('screen');
+if (/^\d{6}$/.test(pin.value)) setTimeout(() => go.click());
 let timer;
 const hideSoon = () => { bar.className = ''; clearTimeout(timer); timer = setTimeout(() => { if (panel.hidden) bar.className = 'hide'; }, 4000); };
 full.onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); hideSoon(); };

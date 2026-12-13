@@ -62,7 +62,7 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
     res.write(': ok\n\n');
     if (role === 'pc') { peers.pc = res; for (const [i, t] of tabs) push(res, { type: 'ready', id: i, name: t.kmName }); }
-    else { res.kmName = (u.searchParams.get('name') || 'Aparelho').slice(0, 20); tabs.set(id, res); push(peers.pc, { type: 'ready', id, name: res.kmName }); }
+    else { res.kmHost = String(req.headers.host).split(':')[0]; res.kmIp = ip.replace('::ffff:', ''); res.kmName = (u.searchParams.get('name') || 'Aparelho').slice(0, 20); tabs.set(id, res); push(peers.pc, { type: 'ready', id, name: res.kmName }); }
     req.on('close', () => {
       if (role === 'pc') { if (peers.pc === res) delete peers.pc; }
       else if (tabs.get(id) === res) { tabs.delete(id); push(peers.pc, { type: 'gone', id }); }
@@ -71,7 +71,12 @@ http.createServer((req, res) => {
   }
   if (u.pathname === '/send' && req.method === 'POST') {
     if (!sameOrigin() || !allowed()) return end(403);
-    return body(m => role === 'pc' ? push(tabs.get(u.searchParams.get('to')), m) : push(peers.pc, { ...m, id }));
+    return body(m => {
+      const tab = role === 'pc' ? tabs.get(u.searchParams.get('to')) : tabs.get(id);
+      const real = role === 'pc' ? tab?.kmHost : tab?.kmIp;
+      if (m.type === 'ice' && real && m.c?.candidate) { m.c.candidate = m.c.candidate.replace(/[\w-]+\.local/, real); if (process.env.KM_DEBUG) console.log('ice', role, m.c.candidate.split(' ')[4]); }
+      role === 'pc' ? push(tab, m) : push(peers.pc, { ...m, id });
+    });
   }
   end(404);
 }).on('error', e => { console.error(e.message); process.exit(1); }).listen(PORT, '0.0.0.0', () => console.log(`KRONOS MONITOR\nPC:     http://localhost:${PORT}/pc\nTablet: ${ips().map(a => `http://${a}:${PORT}`).join('  ')}\nPIN:    ${PIN}`));
