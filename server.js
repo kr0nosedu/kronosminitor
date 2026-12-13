@@ -3,16 +3,16 @@ const http = require('http'), fs = require('fs'), os = require('os'), path = req
 const PORT = 8090, pinFile = path.join(__dirname, 'pin.txt');
 if (!fs.existsSync(pinFile)) fs.writeFileSync(pinFile, String(crypto.randomInt(100000, 1000000)));
 const PIN = fs.readFileSync(pinFile, 'utf8').trim();
-const peers = {}, fails = {};
-let screens = [], control = false, monitor = 0, helper = null;
+const peers = {}, tabs = new Map(), monitorOf = new Map(), fails = {};
+let screens = [], control = false, helper = null;
 if (process.platform === 'win32') {
   helper = require('child_process').spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'input.ps1')], { stdio: ['pipe', 'pipe', 'inherit'] });
-  require('readline').createInterface({ input: helper.stdout }).on('line', l => { try { screens = JSON.parse(l); monitor = Math.max(0, screens.findIndex(s => s.primary)); } catch {} });
+  require('readline').createInterface({ input: helper.stdout }).on('line', l => { try { screens = JSON.parse(l); } catch {} });
   helper.on('exit', () => helper = null);
 }
 const unit = n => Math.min(1, Math.max(0, +n || 0)).toFixed(4);
-function input(m) {
-  if (!control) return;
+function input(m, monitor) {
+  if (!control || !screens.length && !process.env.KM_DEBUG || !(monitor >= 0)) return;
   const send_ = l => { if (helper) helper.stdin.write(l + '\n'); else if (process.env.KM_DEBUG) console.log('input', l); };
   const KEYS = ['enter','backspace','tab','esc','up','down','left','right','win','alttab','copy','paste','undo','showdesktop','taskview','volup','voldown','mute','play'];
   if (m.t === 'key') { if (KEYS.includes(m.k)) send_('key 0 ' + m.k); return; }
@@ -22,7 +22,7 @@ function input(m) {
   if (helper) helper.stdin.write(line + '\n'); else if (process.env.KM_DEBUG) console.log('input', line);
 }
 const ips = () => Object.values(os.networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
-const send = (role, msg) => peers[role] && peers[role].write('data: ' + JSON.stringify(msg) + '\n\n');
+const push = (res, msg) => res && res.write('data: ' + JSON.stringify(msg) + '\n\n');
 
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), ip = req.socket.remoteAddress;
@@ -38,40 +38,40 @@ http.createServer((req, res) => {
   if (u.pathname === '/') return end(200, fs.readFileSync(path.join(__dirname, 'tablet.html')), 'text/html');
   if (u.pathname === '/pc') return local ? end(200, fs.readFileSync(path.join(__dirname, 'pc.html')), 'text/html') : end(403);
   if (u.pathname === '/info') return local ? end(200, JSON.stringify({ pin: PIN, urls: ips().map(a => `http://${a}:${PORT}`) }), 'application/json') : end(403);
+  const id = (u.searchParams.get('id') || '').slice(0, 40);
+  const sameOrigin = () => { const o = req.headers.origin; return !o || o === 'http://' + req.headers.host; };
+  const body = fn => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { fn(JSON.parse(b)); end(204); } catch { end(400); } }); };
+  if (u.pathname === '/quit' && req.method === 'POST') { if (!local || !sameOrigin()) return end(403); end(204); return setTimeout(() => process.exit(0), 200); }
   if (u.pathname === '/control') {
     if (!local) return end(403);
     if (req.method === 'POST') {
-      if (req.headers.origin !== 'http://' + req.headers.host) return end(403);
+      if (!sameOrigin()) return end(403);
       if (u.searchParams.has('on')) control = u.searchParams.get('on') === '1';
-      const m = +u.searchParams.get('monitor');
-      if (u.searchParams.has('monitor') && screens[m]) monitor = m;
+      if (id) monitorOf.set(id, +u.searchParams.get('monitor'));
     }
-    return end(200, JSON.stringify({ control, monitor, screens }), 'application/json');
+    return end(200, JSON.stringify({ control, screens }), 'application/json');
   }
   if (u.pathname === '/input' && req.method === 'POST') {
-    const origin = req.headers.origin;
-    if ((origin && origin !== 'http://' + req.headers.host) || role !== 'tab' || !allowed()) return end(403);
-    let b = '';
-    req.on('data', d => { b += d; if (b.length > 2000) req.destroy(); });
-    req.on('end', () => { try { JSON.parse(b).forEach(input); end(204); } catch { end(400); } });
-    return;
+    if (!sameOrigin() || role !== 'tab' || !allowed()) return end(403);
+    return body(list => list.forEach(m => input(m, monitorOf.get(id) ?? -1)));
   }
   if (u.pathname === '/events') {
-    if (!allowed()) return end(403);
-    if (peers[role]) peers[role].end();
+    if (!allowed() || (role === 'tab' && !id)) return end(403);
+    const old = role === 'pc' ? peers.pc : tabs.get(id);
+    if (old) old.end();
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
-    res.write(': ok\n\n'); peers[role] = res;
-    req.on('close', () => { if (peers[role] === res) delete peers[role]; });
-    if (peers.pc && peers.tab) send('pc', { type: 'ready' });
+    res.write(': ok\n\n');
+    if (role === 'pc') { peers.pc = res; for (const [i, t] of tabs) push(res, { type: 'ready', id: i, name: t.kmName }); }
+    else { res.kmName = (u.searchParams.get('name') || 'Aparelho').slice(0, 20); tabs.set(id, res); push(peers.pc, { type: 'ready', id, name: res.kmName }); }
+    req.on('close', () => {
+      if (role === 'pc') { if (peers.pc === res) delete peers.pc; }
+      else if (tabs.get(id) === res) { tabs.delete(id); push(peers.pc, { type: 'gone', id }); }
+    });
     return;
   }
   if (u.pathname === '/send' && req.method === 'POST') {
-    const origin = req.headers.origin;
-    if ((origin && origin !== 'http://' + req.headers.host) || !allowed()) return end(403);
-    let b = '';
-    req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); });
-    req.on('end', () => { try { send(role === 'pc' ? 'tab' : 'pc', JSON.parse(b)); end(204); } catch { end(400); } });
-    return;
+    if (!sameOrigin() || !allowed()) return end(403);
+    return body(m => role === 'pc' ? push(tabs.get(u.searchParams.get('to')), m) : push(peers.pc, { ...m, id }));
   }
   end(404);
-}).listen(PORT, '0.0.0.0', () => console.log(`KRONOS MONITOR\nPC:     http://localhost:${PORT}/pc\nTablet: ${ips().map(a => `http://${a}:${PORT}`).join('  ')}\nPIN:    ${PIN}`));
+}).on('error', e => { console.error(e.message); process.exit(1); }).listen(PORT, '0.0.0.0', () => console.log(`KRONOS MONITOR\nPC:     http://localhost:${PORT}/pc\nTablet: ${ips().map(a => `http://${a}:${PORT}`).join('  ')}\nPIN:    ${PIN}`));
